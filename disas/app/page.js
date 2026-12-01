@@ -3,192 +3,243 @@ import { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
 import PredictionForm from "@/components/PredictionForm";
 import ImpactChart from "@/components/Impactchart";
-import { Zap, Activity, Globe, CheckCircle, XCircle, Database, Cpu } from "lucide-react"; // Importing useful icons
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  CloudOff,
+  Database,
+  ShieldCheck,
+  Zap,
+} from "lucide-react";
 
-// Helper function to map prediction score to a risk label and color
 const getRiskLevel = (prediction) => {
-  if (prediction === null) return { label: "N/A", color: "text-gray-400" };
+  if (prediction === null) {
+    return { label: "Awaiting assessment", color: "text-slate-400", accent: "#64748b" };
+  }
   const score = Number(prediction);
-  if (score >= 80) return { label: "CATASTROPHIC", color: "text-red-400", bg: "bg-red-900/40", icon: <Zap className="w-10 h-10 text-red-400" /> };
-  if (score >= 50) return { label: "SEVERE", color: "text-yellow-400", bg: "bg-yellow-900/40", icon: <Activity className="w-10 h-10 text-yellow-400" /> };
-  if (score > 0) return { label: "MODERATE", color: "text-green-400", bg: "bg-green-900/40", icon: <Activity className="w-10 h-10 text-green-400" /> };
-  return { label: "LOW/NEGLIGIBLE", color: "text-cyan-400", bg: "bg-cyan-900/40", icon: <CheckCircle className="w-10 h-10 text-cyan-400" /> };
+  if (score >= 80) return { label: "Critical", color: "text-red-300", accent: "#fb7185" };
+  if (score >= 50) return { label: "Severe", color: "text-amber-300", accent: "#fbbf24" };
+  if (score > 0) return { label: "Moderate", color: "text-teal-300", accent: "#2dd4bf" };
+  return { label: "Low", color: "text-sky-300", accent: "#38bdf8" };
 };
 
-// Component for the Prediction Result Card
 const PredictionCard = ({ prediction }) => {
-    const risk = useMemo(() => getRiskLevel(prediction), [prediction]);
+  const risk = useMemo(() => getRiskLevel(prediction), [prediction]);
+  const score = prediction === null ? 0 : Math.max(0, Math.min(100, Number(prediction)));
 
-    return (
-        <motion.div
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className={`flex flex-col items-center justify-center p-8 rounded-3xl shadow-2xl max-w-full text-center h-full transition-all duration-500 ${risk.bg} border border-white/20`}
-        >
-            <h3 className="text-3xl font-bold mb-4 text-white/80 flex items-center">
-                <Zap className="w-6 h-6 mr-2" /> Predicted Disaster Risk
-            </h3>
-            <div className="flex items-center space-x-4">
-                {risk.icon}
-                <p className={`text-6xl font-extrabold ${risk.color}`}>
-                    {prediction ? Number(prediction).toFixed(1) : "—"}
-                </p>
-            </div>
-            <p className={`mt-3 text-2xl font-bold ${risk.color} animate-pulse`}>
-                {risk.label}
-            </p>
-            <p className="mt-4 text-sm text-gray-300">
-                (Impact Score out of 100 based on AI Model)
-            </p>
-        </motion.div>
-    );
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="relative h-full overflow-hidden rounded-[28px] border border-white/[0.08] bg-[#111425]/90 p-7 shadow-2xl shadow-black/20"
+    >
+      <div
+        className="absolute inset-x-0 top-0 h-px"
+        style={{ background: `linear-gradient(90deg, transparent, ${risk.accent}, transparent)` }}
+      />
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">AI impact index</p>
+          <h2 className="mt-2 text-xl font-semibold text-white">Risk assessment</h2>
+        </div>
+        <div className="rounded-xl border border-white/[0.08] bg-white/[0.04] p-3">
+          <ShieldCheck className="h-5 w-5 text-teal-300" />
+        </div>
+      </div>
+
+      <div className="mt-8 flex items-end justify-between gap-6">
+        <div>
+          <div className="flex items-end gap-2">
+            <motion.span
+              key={prediction ?? "empty"}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="text-6xl font-bold tracking-tight text-white"
+            >
+              {prediction === null ? "—" : Number(prediction).toFixed(1)}
+            </motion.span>
+            {prediction !== null && <span className="mb-2 text-sm text-slate-500">/ 100</span>}
+          </div>
+          <p className={`mt-3 text-sm font-semibold ${risk.color}`}>{risk.label}</p>
+        </div>
+
+        <div className="relative flex h-28 w-28 items-center justify-center rounded-full border border-white/[0.06] bg-white/[0.02]">
+          <svg viewBox="0 0 100 100" className="absolute h-full w-full -rotate-90">
+            <circle cx="50" cy="50" r="43" fill="none" stroke="rgba(148,163,184,.12)" strokeWidth="5" />
+            <motion.circle
+              cx="50"
+              cy="50"
+              r="43"
+              fill="none"
+              stroke={risk.accent}
+              strokeWidth="5"
+              strokeLinecap="round"
+              strokeDasharray="270"
+              initial={{ strokeDashoffset: 270 }}
+              animate={{ strokeDashoffset: 270 - (270 * score) / 100 }}
+              transition={{ duration: 0.8 }}
+            />
+          </svg>
+          {prediction === null ? (
+            <Activity className="h-7 w-7 text-slate-600" />
+          ) : (
+            <Zap className="h-7 w-7" style={{ color: risk.accent }} />
+          )}
+        </div>
+      </div>
+
+      <div className="mt-7 border-t border-white/[0.06] pt-5">
+        <p className="text-xs leading-5 text-slate-500">
+          Result is generated by the connected machine-learning model and should support, not replace, professional disaster planning.
+        </p>
+      </div>
+    </motion.div>
+  );
 };
 
-// Component for the System Status Card
-const SystemStatusCard = ({ systemStatus, modelMeta }) => {
-    const isBackendUp = systemStatus.includes("✅");
-    const isModelLoaded = modelMeta?.status === "loaded";
-
-    return (
-        <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-white/10 backdrop-blur-lg border border-purple-500/20 rounded-3xl p-6 shadow-xl h-full"
-        >
-            <h3 className="text-2xl font-semibold mb-4 text-purple-300 flex items-center"><Cpu className="w-5 h-5 mr-2" /> System Health Check</h3>
-            <div className="space-y-3">
-                {/* Backend Status */}
-                <div className="flex justify-between items-center bg-white/5 p-3 rounded-xl border border-white/10">
-                    <span className="text-gray-300 flex items-center"><Database className="w-4 h-4 mr-2" /> API Backend</span>
-                    <span className={`font-bold ${isBackendUp ? 'text-green-400' : 'text-red-400'}`}>{systemStatus}</span>
-                </div>
-                {/* Model Status */}
-                <div className="flex justify-between items-center bg-white/5 p-3 rounded-xl border border-white/10">
-                    <span className="text-gray-300 flex items-center"><Cpu className="w-4 h-4 mr-2" /> ML Model</span>
-                    <span className={`font-bold ${isModelLoaded ? 'text-green-400' : 'text-red-400'}`}>
-                        {modelMeta?.status === "loaded" ? `✅ ${modelMeta.type.split('.').pop()}` : `❌ ${modelMeta?.status || 'Unknown'}`}
-                    </span>
-                </div>
-            </div>
-        </motion.div>
-    );
-};
-
-
-// Main Page Component
 export default function Page() {
   const [prediction, setPrediction] = useState(null);
   const [history, setHistory] = useState([]);
-  const [systemStatus, setSystemStatus] = useState("Checking backend...");
+  const [systemStatus, setSystemStatus] = useState("checking");
   const [modelMeta, setModelMeta] = useState(null);
 
-  // 🔗 Backend health and model meta check
   useEffect(() => {
-    // Health Check
-    fetch("http://localhost:8000/")
-      .then((res) => res.json())
-      .then(() => setSystemStatus("✅ Backend Connected"))
-      .catch(() => setSystemStatus("❌ Backend Offline"));
-
-    // Model Meta Check
-    fetch("http://localhost:8000/api/meta")
-      .then((res) => res.json())
-      .then(setModelMeta)
-      .catch((err) => console.error("Could not fetch model meta:", err));
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+    const checkSystem = async () => {
+      try {
+        const health = await fetch(`${apiUrl}/`);
+        if (!health.ok) throw new Error("API unavailable");
+        setSystemStatus("online");
+        const meta = await fetch(`${apiUrl}/api/meta`);
+        if (meta.ok) setModelMeta(await meta.json());
+      } catch {
+        setSystemStatus("offline");
+      }
+    };
+    checkSystem();
   }, []);
 
   const handlePrediction = (data, pred) => {
     setPrediction(pred);
-    setHistory((prev) => [{ input: data, output: pred }, ...prev]);
+    setHistory((previous) => [
+      { input: data, output: pred, timestamp: new Date() },
+      ...previous,
+    ].slice(0, 10));
   };
 
+  const modelLoaded = modelMeta?.status?.startsWith("loaded");
+
   return (
-    <main className="min-h-screen bg-gradient-to-br from-[#050316] via-[#1b1440] to-[#30175a] text-white flex flex-col items-center p-8 space-y-10">
-      {/* Header */}
-      <motion.header
-        initial={{ opacity: 0, y: -30 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="text-center"
-      >
-        <h1 className="text-6xl font-extrabold tracking-wide bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-500 bg-clip-text text-transparent">
-          🌍 Disaster Intelligence Platform
-        </h1>
-        <p className="mt-3 text-gray-300 text-xl">
-          Predict • Monitor • Visualize — A Unified Dashboard
-        </p>
-      </motion.header>
+    <main className="min-h-screen bg-[#070914] text-slate-100">
+      <div className="mx-auto max-w-[1440px] px-5 py-6 sm:px-8 lg:px-10">
+        <header className="mb-8 flex flex-col gap-5 border-b border-white/[0.06] pb-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-teal-300/20 bg-teal-300/10">
+              <Zap className="h-5 w-5 text-teal-300" />
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-teal-300">Emergency analytics</p>
+              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white">Disaster Intelligence</h1>
+            </div>
+          </div>
 
-      {/* Main Grid: Prediction Panel, Result, and Status */}
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-8 w-full max-w-7xl">
-        {/* Column 1 — Prediction Form */}
-        <div className="lg:col-span-1">
-            <PredictionForm onPredict={handlePrediction} />
-        </div>
+          <div className="flex items-center gap-3">
+            <span className={`h-2 w-2 rounded-full ${systemStatus === "online" ? "bg-emerald-400" : systemStatus === "offline" ? "bg-red-400" : "bg-amber-400"}`} />
+            <span className="text-sm text-slate-400">
+              API {systemStatus === "online" ? "operational" : systemStatus === "offline" ? "offline" : "checking"}
+            </span>
+          </div>
+        </header>
 
-        {/* Column 2 & 3 — Prediction Result Card */}
-        <div className="lg:col-span-2">
-            <PredictionCard prediction={prediction} />
-        </div>
-      </section>
+        <section className="grid grid-cols-1 gap-5 lg:grid-cols-[360px_minmax(0,1fr)]">
+          <PredictionForm onPredict={handlePrediction} />
+          <PredictionCard prediction={prediction} />
+        </section>
 
-      {/* Secondary Grid: Charts, History, Map, System Status */}
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 w-full max-w-7xl mt-0">
-        {/* Impact Chart (col-span-2 for prominence) */}
-        <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="md:col-span-2 bg-white/10 backdrop-blur-lg border border-purple-500/20 rounded-3xl p-6 shadow-xl hover:shadow-purple-800/30 transition-all"
-        >
-            <h2 className="text-2xl font-semibold mb-4 text-purple-300">Impact Visualization (Time Series)</h2>
+        <section className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.7fr)]">
+          <div className="rounded-[28px] border border-white/[0.08] bg-[#111425]/90 p-6">
+            <div className="mb-5 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Trend</p>
+                <h2 className="mt-1 text-lg font-semibold text-white">Prediction history</h2>
+              </div>
+              <Activity className="h-5 w-5 text-teal-300" />
+            </div>
             <ImpactChart history={history} />
-        </motion.div>
-        
-        {/* System Status Card (New) */}
-        <SystemStatusCard systemStatus={systemStatus} modelMeta={modelMeta} />
+          </div>
 
-        {/* Prediction History */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-white/10 rounded-3xl p-6 backdrop-blur-lg border border-purple-500/20 shadow-xl"
-        >
-          <h3 className="text-2xl font-semibold mb-4 text-purple-300 flex items-center"><Database className="w-5 h-5 mr-2" /> Prediction History</h3>
-          <div className="space-y-3 max-h-60 overflow-y-auto scrollbar-thin scrollbar-thumb-purple-500/40">
-            {history.length === 0 ? (
-              <p className="text-gray-400 italic">No predictions yet. Enter parameters to start.</p>
-            ) : (
-              history.map((h, i) => (
-                <div
-                  key={i}
-                  className="flex justify-between items-center bg-white/5 p-3 rounded-xl text-sm border border-purple-500/10"
-                >
-                  <span className="text-gray-300">Input ({i + 1}): <span className="text-xs italic">{h.input.location}</span></span>
-                  <span className="font-bold text-yellow-400">{Number(h.output).toFixed(1)}</span>
+          <div className="rounded-[28px] border border-white/[0.08] bg-[#111425]/90 p-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">System</p>
+            <h2 className="mt-1 text-lg font-semibold text-white">Service status</h2>
+
+            <div className="mt-5 space-y-3">
+              <StatusRow
+                icon={systemStatus === "online" ? CheckCircle2 : CloudOff}
+                label="API backend"
+                value={systemStatus === "online" ? "Connected" : systemStatus === "offline" ? "Offline" : "Checking"}
+                healthy={systemStatus === "online"}
+              />
+              <StatusRow
+                icon={modelLoaded ? CheckCircle2 : AlertTriangle}
+                label="ML model"
+                value={modelLoaded ? "Loaded" : "Unavailable"}
+                healthy={modelLoaded}
+              />
+              <StatusRow
+                icon={Database}
+                label="Assessments"
+                value={`${history.length} in session`}
+                healthy={true}
+              />
+            </div>
+          </div>
+        </section>
+
+        {history.length > 0 && (
+          <section className="mt-5 rounded-[28px] border border-white/[0.08] bg-[#111425]/90 p-6">
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Recent activity</p>
+                <h2 className="mt-1 text-lg font-semibold text-white">Assessment log</h2>
+              </div>
+            </div>
+            <div className="divide-y divide-white/[0.06]">
+              {history.slice(0, 5).map((item, index) => (
+                <div key={`${item.timestamp?.getTime?.() ?? index}-${index}`} className="flex items-center justify-between gap-4 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-slate-200">
+                      {item.input.location || "Unspecified location"}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Magnitude {item.input.magnitude} · {item.input.fatalities} fatalities · ${item.input.economicLoss}M
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-full border border-teal-300/15 bg-teal-300/10 px-3 py-1 text-sm font-semibold text-teal-300">
+                    {Number(item.output).toFixed(1)}
+                  </span>
                 </div>
-              ))
-            )}
-          </div>
-        </motion.div>
+              ))}
+            </div>
+          </section>
+        )}
 
-        {/* Live Map Placeholder */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="md:col-span-2 bg-white/10 rounded-3xl p-6 backdrop-blur-lg border border-purple-500/20 shadow-xl"
-        >
-          <h3 className="text-2xl font-semibold mb-4 text-purple-300 flex items-center"><Globe className="w-5 h-5 mr-2" /> Global Disaster Map</h3>
-          <div className="h-60 flex items-center justify-center bg-black/20 rounded-2xl border border-purple-500/10">
-            <p className="text-gray-400 italic">🗺️ Live Map Integration (e.g., Leaflet/Mapbox) - Coming Soon</p>
-          </div>
-        </motion.div>
-      </section>
-
-      {/* Footer */}
-      <footer className="mt-10 text-gray-500 text-sm text-center border-t border-white/10 pt-6 w-full max-w-4xl">
-        <p>
-          Built for <span className="text-purple-400 font-semibold">Hackathons</span> • FastAPI × Next.js × Tailwind × AI
-        </p>
-      </footer>
+        <footer className="py-8 text-center text-xs text-slate-600">
+          Disaster Intelligence Platform · FastAPI × Next.js
+        </footer>
+      </div>
     </main>
+  );
+}
+
+function StatusRow({ icon: Icon, label, value, healthy }) {
+  return (
+    <div className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.025] px-4 py-3">
+      <div className="flex items-center gap-3">
+        <Icon className={`h-4 w-4 ${healthy ? "text-teal-300" : "text-amber-300"}`} />
+        <span className="text-sm text-slate-400">{label}</span>
+      </div>
+      <span className={`text-sm font-semibold ${healthy ? "text-slate-200" : "text-amber-300"}`}>{value}</span>
+    </div>
   );
 }
